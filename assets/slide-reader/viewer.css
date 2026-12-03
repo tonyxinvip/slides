@@ -1,0 +1,21 @@
+.slide-reader{width:min(100% - 1.5rem, 74rem);margin:1.4rem auto 2.25rem;color:#eff5fc}
+.slide-reader header{margin:.3rem .25rem .8rem}
+.slide-reader h1{font-size:clamp(1.2rem,3vw,2rem);line-height:1.35;margin:.2rem 0;color:#eff5fc}
+.slide-reader .read-byline{margin:0;font-size:.95rem;color:#b8cbe0}
+.slide-reader .screen{margin:0;position:relative;border:1px solid #3b536d;border-radius:.55rem;overflow:hidden;background:#101d2d;aspect-ratio:16/9;display:grid;place-items:center;touch-action:pan-y}
+.slide-reader .screen img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.slide-reader .screen img:not([src]){visibility:hidden}
+.slide-reader .read-status{position:absolute;inset:auto 0 0;text-align:center;margin:0;padding:.45rem;background:#101d2ded;color:#fff}
+.slide-reader .read-status[hidden]{display:none}
+.slide-reader .read-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.55rem;margin:.9rem auto}
+.slide-reader .read-controls button,.slide-reader .read-controls select,.slide-reader .read-controls a{background:#21354e;border:1px solid #66829d;color:#fff;min-height:44px;padding:.48rem .8rem;font:inherit;font-size:.95rem;border-radius:.5rem;display:inline-flex;align-items:center}
+.slide-reader .read-controls a{text-decoration:none}
+.slide-reader .read-controls button:enabled,.slide-reader .read-controls select,.slide-reader .read-controls a{cursor:pointer}
+.slide-reader .read-controls button:disabled{opacity:.48}
+.slide-reader :focus-visible{outline:3px solid #93d4ff;outline-offset:2px}
+.slide-reader .deck-description{font-size:1rem;line-height:1.65;color:#c5d3e2;max-width:48rem;margin:1rem auto}
+.slide-reader dialog{background:#0d1928;color:#fff;border:0;max-width:100%;max-height:100%;padding:.5rem;margin:auto;width:min(100%,90rem)}
+.slide-reader dialog::backdrop{background:#091424e8}
+.slide-reader dialog img{display:block;width:100%;height:auto}
+.slide-reader dialog button{display:block;margin:0 0 .5rem auto;min-height:44px;padding:.2rem .8rem}
+@media(max-width:640px){.slide-reader{width:calc(100% - 1rem);margin-top:.9rem}.slide-reader .screen{border-radius:.3rem}.slide-reader .read-controls{gap:.33rem;justify-content:space-between}.slide-reader .read-controls a{margin-top:.1rem}.slide-reader .read-controls button,.slide-reader .read-controls select,.slide-reader .read-controls a{padding:.4rem .58rem}.slide-reader .deck-description{padding:0 .2rem}}
