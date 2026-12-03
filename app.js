@@ -39,8 +39,14 @@ function escapeHtml(value) {
 }
 
 function dateKey(value) {
-  const match = String(value || "").match(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/);
-  return match ? `${match[1]}-${match[2] || "12"}-${match[3] || "31"}` : "0000-01-01";
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  const parsed = new Date(value + "T00:00:00Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value ? value : "";
+}
+
+function activityDate(deck) {
+  if (["unknown", "year"].includes(deck.eventDatePrecision)) return "";
+  return [deck.eventDate, ...(deck.eventDates || [])].map(dateKey).filter(Boolean).sort().at(-1) || "";
 }
 
 function todayInShanghai() {
@@ -60,7 +66,7 @@ function accessLabel(access) {
 }
 
 function eventDateLabel(deck) {
-  return deck.eventDateLabel || deck.eventDate || deck.publishedAt;
+  return deck.eventDateLabel || activityDate(deck) || "日期待确认";
 }
 
 function searchableText(deck) {
@@ -81,8 +87,8 @@ function renderCard(deck, index, section) {
   const recordOnly = deck.format === "event-record";
   const slideInfo = Number.isFinite(deck.slideCount) ? `<span><b>${deck.slideCount}</b> 张</span>` : "";
   const durationInfo = Number.isFinite(deck.durationMinutes) ? `<span><b>${deck.durationMinutes}</b> 分钟</span>` : "";
-  const eventDate = escapeHtml(deck.eventDate || deck.publishedAt);
-  const eventDateAttribute = deck.eventDatePrecision === "unknown" ? "" : ` datetime="${eventDate}"`;
+  const eventDate = activityDate(deck);
+  const eventDateAttribute = eventDate ? ` datetime="${escapeHtml(eventDate)}"` : "";
   return `<article class="deck-card" data-slug="${escapeHtml(deck.slug)}" data-section="${section}" data-search="${searchableText(deck)}">
     <a class="deck-cover" href="./${escapeHtml(deck.slug)}/" aria-label="打开 ${escapeHtml(deck.title)}">
       <img src="${escapeHtml(deck.cover)}" alt="${escapeHtml(deck.title)}封面" width="1600" height="900">
@@ -135,7 +141,7 @@ function matchesFilter(deck) {
 
 function applyFilter() {
   const query = normalize(search.value);
-  const counts = { upcoming: 0, completed: 0 };
+  const counts = { upcoming: 0, completed: 0, undated: 0 };
   let visible = 0;
   grid.querySelectorAll("article.deck-card").forEach((card) => {
     const deck = decks.find((item) => item.slug === card.dataset.slug);
@@ -157,17 +163,18 @@ function applyFilter() {
 
 function renderGallery() {
   const today = todayInShanghai();
-  const entries = decks.map((deck, index) => ({ deck, index, date: dateKey(deck.eventDate || (deck.eventDatePrecision === "unknown" ? "" : deck.publishedAt)) }));
-  const isUpcoming = (entry) => entry.deck.eventStatus !== "completed" && entry.date > today;
-  const upcoming = entries.filter(isUpcoming).sort((a, b) => a.date.localeCompare(b.date) || a.index - b.index);
-  const completed = entries.filter((entry) => !isUpcoming(entry)).sort((a, b) => b.date.localeCompare(a.date) || a.index - b.index);
-  const ordered = [...upcoming, ...completed];
+  const entries = decks.map((deck, index) => ({ deck, index, date: activityDate(deck) }));
+  const byDate = (a, b) => b.date.localeCompare(a.date) || a.index - b.index;
+  const upcoming = entries.filter(entry => entry.date && entry.date > today).sort(byDate);
+  const completed = entries.filter(entry => entry.date && entry.date <= today).sort(byDate);
+  const undated = entries.filter(entry => !entry.date);
+  const ordered = [...upcoming, ...completed, ...undated];
   const position = new Map(ordered.map((entry, index) => [entry.deck.slug, index]));
   const section = (title, name, entriesInSection) => {
     if (!entriesInSection.length) return "";
     return `<h2 class="deck-section-title" data-section="${name}"><span>${title}</span><small>${entriesInSection.length} 项</small></h2>${entriesInSection.map((entry) => renderCard(entry.deck, position.get(entry.deck.slug), name)).join("")}`;
   };
-  grid.innerHTML = section("即将进行", "upcoming", upcoming) + section("往期演讲", "completed", completed);
+  grid.innerHTML = section("即将进行", "upcoming", upcoming) + section("往期演讲", "completed", completed) + section("活动日期待确认", "undated", undated);
   grid.setAttribute("aria-busy", "false");
 }
 
