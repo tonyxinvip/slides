@@ -49,6 +49,11 @@ function activityDate(deck) {
   return [deck.eventDate, ...(deck.eventDates || [])].map(dateKey).filter(Boolean).sort().at(-1) || "";
 }
 
+function activityYear(deck, date = activityDate(deck)) {
+  if (date) return date.slice(0, 4);
+  return deck.eventDatePrecision === "year" && /^\d{4}$/.test(deck.eventDate) ? deck.eventDate : "";
+}
+
 function todayInShanghai() {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en", {
     timeZone: "Asia/Shanghai",
@@ -66,7 +71,7 @@ function accessLabel(access) {
 }
 
 function eventDateLabel(deck) {
-  return deck.eventDateLabel || activityDate(deck) || "日期待确认";
+  return deck.eventDateLabel || activityDate(deck) || (activityYear(deck) ? `${activityYear(deck)} · 日期待定` : "日期待确认");
 }
 
 function searchableText(deck) {
@@ -163,11 +168,14 @@ function applyFilter() {
 
 function renderGallery() {
   const today = todayInShanghai();
-  const entries = decks.map((deck, index) => ({ deck, index, date: activityDate(deck) }));
-  const byDate = (a, b) => b.date.localeCompare(a.date) || a.index - b.index;
-  const upcoming = entries.filter(entry => entry.date && entry.date > today).sort(byDate);
+  const entries = decks.map((deck, index) => {
+    const date = activityDate(deck);
+    return { deck, index, date, year: activityYear(deck, date) };
+  });
+  const byDate = (a, b) => b.year.localeCompare(a.year) || b.date.localeCompare(a.date) || a.index - b.index;
+  const upcoming = entries.filter(entry => entry.date ? entry.date > today : entry.year > today.slice(0, 4)).sort(byDate);
   const completed = entries.filter(entry => entry.date && entry.date <= today).sort(byDate);
-  const undated = entries.filter(entry => !entry.date);
+  const undated = entries.filter(entry => !entry.date && !upcoming.includes(entry)).sort(byDate);
   const ordered = [...upcoming, ...completed, ...undated];
   const position = new Map(ordered.map((entry, index) => [entry.deck.slug, index]));
   const section = (title, name, entriesInSection) => {
